@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Калькулятор 3D печати</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .calculator {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            padding: 28px 24px 32px;
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin: 0 0 24px 0;
+            color: #1e293b;
+            text-align: center;
+        }
+        .field {
+            margin-bottom: 24px;
+        }
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 24px;
+            background: #ffffff;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+        input:focus {
+            outline: none;
+            border-color: #f97316;
+            box-shadow: 0 0 0 3px rgba(249,115,22,0.2);
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group span {
+            background: #f1f5f9;
+            padding: 0 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .cost-block {
+            background: #f8fafc;
+            border-radius: 28px;
+            padding: 20px;
+            margin-top: 28px;
+            border: 1px solid #e2e8f0;
+        }
+        .cost-row.total {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 800;
+            font-size: 1.6rem;
+            color: #f97316;
+        }
+        .cost-row.total span:first-child {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .hidden-params {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <h1>⚙️ Расчёт 3D печати</h1>
+
+    <div class="field">
+        <label>💰 Стоимость пластика (₽ за грамм)</label>
+        <div class="input-group">
+            <input type="number" id="pricePerGram" value="2.5" step="0.1">
+            <span>₽/г</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label>⚖️ Вес детали (грамм)</label>
+        <div class="input-group">
+            <input type="number" id="weight" value="120" step="10">
+            <span>г</span>
+        </div>
+    </div>
+
+    <div class="field">
+        <label>⏱️ Время печати (часы)</label>
+        <input type="number" id="printHours" value="4.5" step="0.5">
+    </div>
+
+    <!-- Скрытые фиксированные параметры -->
+    <div class="hidden-params">
+        <input type="number" id="electricityRate" value="4" readonly>
+        <input type="number" id="depreciationRate" value="40" readonly>
+        <input type="number" id="serviceRate" value="8" readonly>
+        <input type="number" id="wastePercent" value="10" readonly>
+        <input type="number" id="taxPercent" value="22" readonly>
+    </div>
+
+    <div class="cost-block">
+        <div class="cost-row total">
+            <span>🔔 ИТОГО:</span>
+            <span id="finalPrice">0 ₽</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const pricePerGramInput = document.getElementById('pricePerGram');
+    const weightInput = document.getElementById('weight');
+    const printHoursInput = document.getElementById('printHours');
+    
+    const electricityRate = 4;
+    const depreciationRate = 40;
+    const serviceRate = 8;
+    const wastePercent = 10;
+    const taxPercent = 22;
+    
+    const finalPriceSpan = document.getElementById('finalPrice');
+    
+    function updateCalculator() {
+        let pricePerGram = parseFloat(pricePerGramInput.value);
+        let weight = parseFloat(weightInput.value);
+        let printHours = parseFloat(printHoursInput.value);
+        
+        if (isNaN(pricePerGram)) pricePerGram = 2.5;
+        if (isNaN(weight)) weight = 0;
+        if (isNaN(printHours)) printHours = 0;
+        if (weight < 0) weight = 0;
+        if (printHours < 0) printHours = 0;
+        
+        const plasticCost = pricePerGram * weight;
+        const electricCost = electricityRate * printHours;
+        const depreciationCost = depreciationRate * printHours;
+        const serviceCost = serviceRate * printHours;
+        
+        const subtotalBeforeWaste = plasticCost + electricCost + depreciationCost + serviceCost;
+        const wasteValue = subtotalBeforeWaste * (wastePercent / 100);
+        const costWithWaste = subtotalBeforeWaste + wasteValue;
+        const taxValue = costWithWaste * (taxPercent / 100);
+        const finalPrice = costWithWaste + taxValue;
+        
+        finalPriceSpan.innerText = finalPrice.toFixed(2) + ' ₽';
+    }
+    
+    pricePerGramInput.addEventListener('input', updateCalculator);
+    weightInput.addEventListener('input', updateCalculator);
+    printHoursInput.addEventListener('input', updateCalculator);
+    
+    updateCalculator();
+</script>
+</body>
+</html>
